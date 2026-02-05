@@ -8,8 +8,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlite("Data Source=users.db"));
 
-// SWAGGER CONFIG (Basic Auth)
 builder.Services.AddSwaggerGen(c =>
 {
     c.AddSecurityDefinition("basic", new OpenApiSecurityScheme
@@ -34,14 +35,21 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
-// SWAGGER MIDDLEWARE
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+
+    if (!db.Users.Any())
+    {
+        db.Users.Add(new Auth_Level1_Basic.Models.User { Username = "admin", Password = "123" });
+        db.SaveChanges();
+    }
+}
+
 app.UseSwagger();
 app.UseSwaggerUI();
-
 app.UseHttpsRedirection();
-
-app.UseMiddleware<SomeRandomMiddleware>();
-
+app.UseMiddleware<BasicAuthMiddleware>();
 app.MapControllers();
-
 app.Run();

@@ -6,24 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Auth_Level1_Basic.Middleware;
 
-
-public class SomeRandomMiddleware
-{
-    private readonly RequestDelegate _next;
-
-    public SomeRandomMiddleware(RequestDelegate next)
-    {
-        _next = next;
-    }
-    public async Task Invoke(HttpContext context)
-    {
-       
-        var temp = context.Request.Headers;
-        Console.WriteLine("Hello from SomeRandomMiddleware");
-    }
-}
-
-
 public class BasicAuthMiddleware
 {
     private readonly RequestDelegate _next;
@@ -33,9 +15,8 @@ public class BasicAuthMiddleware
         _next = next;
     }
 
-    public async Task Invoke(HttpContext context)//, AppDbContext db)
+    public async Task Invoke(HttpContext context, AppDbContext db)
     {
-        // If no Authorization header found, just return 401
         if (!context.Request.Headers.ContainsKey("Authorization"))
         {
             context.Response.StatusCode = 401;
@@ -50,13 +31,7 @@ public class BasicAuthMiddleware
             var username = credentials[0];
             var password = credentials[1];
 
-            // Verify User
-            User user = null; //= await db.Users.FirstOrDefaultAsync(u => u.Username == username && u.Password == password);
-
-            if(username == "admin" && password == "123")
-            {
-                user = new User { Username = "admin", Password = "123" };
-            }
+            var user = await db.Users.FirstOrDefaultAsync(u => u.Username == username && u.Password == password);
 
             if (user == null)
             {
@@ -64,7 +39,6 @@ public class BasicAuthMiddleware
                 return;
             }
 
-            // Success! Attach user to context items
             context.Items["User"] = user;
         }
         catch
